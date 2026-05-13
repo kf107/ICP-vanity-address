@@ -1,0 +1,13 @@
+[package]
+name = "vanity-address"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1"
+bip32 = "0.5"
+bip39 = "2"
+hex = "0.4"
+ic_principal = "0.1"
+k256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
+getrandom = "0.2"
