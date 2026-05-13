@@ -293,6 +293,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "icp-address-tools"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bip32",
+ "bip39",
+ "crc32fast",
+ "getrandom",
+ "hex",
+ "ic_principal",
+ "k256",
+ "sha2",
+]
+
+[[package]]
 name = "k256"
 version = "0.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -554,19 +569,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5fd4f6878c9cb28d874b009da9e8d183b5abc80117c40bbd187a1fde336be6e8"
 dependencies = [
  "tinyvec",
-]
-
-[[package]]
-name = "vanity-address"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "bip32",
- "bip39",
- "getrandom",
- "hex",
- "ic_principal",
- "k256",
 ]
 
 [[package]]

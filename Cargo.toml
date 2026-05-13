@@ -1,5 +1,5 @@
 [package]
-name = "vanity-address"
+name = "icp-address-tools"
 version = "0.1.0"
 edition = "2024"
 
@@ -8,6 +8,8 @@ anyhow = "1"
 bip32 = "0.5"
 bip39 = "2"
 hex = "0.4"
+crc32fast = "1.4"
 ic_principal = "0.1"
+sha2 = "0.10"
 k256 = { version = "0.13", features = ["ecdsa", "pkcs8"] }
 getrandom = "0.2"

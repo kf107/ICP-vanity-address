@@ -1,30 +1,25 @@
-# ICP Vanity Address Searcher
+# ICP address tools
 
-`ICP-vanity-address` is a Rust CLI tool that searches for Internet Computer (ICP) self-authenticating principals with a chosen prefix.
+The Rust package and release binary are named **`icp-address-tools`**.
 
-Instead of searching raw private keys directly, it uses wallet-style derivation:
+It is a small CLI with multiple subcommands:
 
-1. entropy
-2. BIP-39 mnemonic
-3. BIP-39 seed
-4. BIP-32 master/child key derivation
-5. BIP-44 path `m/44'/223'/0'/0/0`
-6. secp256k1 public key -> ICP principal
+| Tool | Purpose |
+|------|---------|
+| **`vanity`** | Search for a self-authenticating ICP principal whose textual form starts with a chosen prefix (wallet-style BIP-39 / BIP-44 derivation). |
+| **`account`** | Compute the **ICP ledger account identifier** (32-byte blob as hex) from a controlling **principal** and a **32-byte subaccount** given as hex. |
 
-The search is multithreaded across available CPU cores.
+Invoke the binary as:
 
-## Features
+```text
+icp-address-tools <tool> [args...]
+```
 
-- Multithreaded CPU vanity search
-- Prefix input validation for ICP/base32 text (`a-z`, `2-7`, optional `-`)
-- Automatic dash normalization (groups of 5 chars)
-- Prints a test mnemonic/identifier pair at startup
-- Prints partial matches (based on first 3 chars of target) with live rate and expected time
-- Prints full match details when found
+If you omit the tool name, the program prints a short usage message and exits with an error.
 
 ## Requirements
 
-- Rust toolchain (stable)
+- Rust toolchain (stable; the crate uses `edition = "2024"`)
 
 ## Build
 
@@ -32,31 +27,76 @@ The search is multithreaded across available CPU cores.
 cargo build --release
 ```
 
-## Usage
+The binary is `target/release/icp-address-tools`.
+
+---
+
+## Tool: `account`
+
+Computes the ledger **account identifier** for `(principal, subaccount)` using the [ledger specification](https://internetcomputer.org/docs/references/ledger):
+
+- `h = SHA224(b"\x0Aaccount-id" || principal_bytes || subaccount_32)`
+- `account_identifier = BE32(CRC32(h)) || h` (4-byte CRC in big-endian, then 28-byte hash; 32 bytes total)
+
+### Usage
 
 ```bash
-cargo run --release -- <prefix>
+cargo run --release -- account <principal> <subaccount_hex>
+# or:
+./target/release/icp-address-tools account <principal> <subaccount_hex>
 ```
 
-Example:
+- **`<principal>`** — textual principal (e.g. from a wallet or `dfx identity get-principal`).
+- **`<subaccount_hex>`** — up to **64** hex digits (32 bytes). Shorter values are **left-padded with zeros** to 64 digits so the numeric value sits in the least-significant bytes (empty means the default all-zero subaccount).
+
+Hex is expected **without** a `0x` prefix (matching `dfx ledger`); an optional `0x` prefix is accepted for convenience.
+
+### Example
 
 ```bash
-cargo run --release -- keirf-b
+./target/release/icp-address-tools account rwlgt-iiaaa-aaaaa-aaaaa-cai 1
 ```
 
-If no argument is provided, the program exits with:
+### Output
 
-`No prefix provided`
+The tool prints the principal, normalized subaccount hex, preimage hex, SHA-224 hex, CRC32 value, and the final **`account_id_hex`** (64 hex characters).
 
-## Prefix Rules
+---
+
+## Tool: `vanity`
+
+Searches for Internet Computer **self-authenticating principals** with a chosen textual **prefix**.
+
+Instead of searching raw private keys directly, it uses wallet-style derivation:
+
+1. entropy (16 bytes iterated in a multithreaded search)
+2. BIP-39 mnemonic
+3. BIP-39 seed
+4. BIP-32 master/child key derivation
+5. BIP-44 path `m/44'/223'/0'/0/0`
+6. secp256k1 public key → ICP principal
+
+The search uses one worker thread per CPU (from `available_parallelism()`).
+
+### Usage
+
+```bash
+cargo run --release -- vanity <prefix>
+# or:
+./target/release/icp-address-tools vanity <prefix>
+```
+
+If the prefix is missing, `vanity` exits with: `No prefix provided`.
+
+### Prefix rules
 
 - Allowed characters: `a-z` and `2-7`
 - Dashes are optional in input
 - Input is normalized to 5-character groups with dashes
-  - Example: `keirfb` -> `keirf-b`
-  - Example: `keir-fb` -> `keirf-b`
+  - Example: `keirfb` → `keirf-b`
+  - Example: `keir-fb` → `keirf-b`
 
-## Output
+### Vanity output
 
 At startup:
 
@@ -82,7 +122,9 @@ When found:
 - `public_key_spki_der_hex`
 - `icp_identifier`
 
+---
+
 ## Notes
 
-- Expected time is probabilistic. The `exp` value is computed from `32^N / rate`, where `N` is the number of non-dash prefix characters.
-- Stopping with `Ctrl+C` exits normally.
+- **`vanity`:** Expected time is probabilistic. The `exp` value is computed from `32^N / rate`, where `N` is the number of non-dash prefix characters. Stopping with `Ctrl+C` exits normally.
+- **`account`:** The result matches the account identifier used by the ICP ledger canister for the same principal and subaccount blob.
